@@ -87,6 +87,19 @@ button:disabled { cursor: not-allowed; opacity: .62; }
 .button.reject { color: #a52d2d; border-color: #e9c9c9; background: white; }
 .button.reject:hover:not(:disabled) { background: #fff2f2; }
 
+.run-search { display: grid; gap: .3rem; padding: 0 1.15rem .75rem; }
+.run-search label { font-size: .875rem; font-weight: 650; }
+.run-search-controls { display: flex; gap: .45rem; }
+.run-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.6rem;
+  padding: .5rem .7rem;
+  border: 1px solid #b9cad2;
+  border-radius: .55rem;
+  background: white;
+}
+
 .filters { display: flex; flex-wrap: wrap; gap: .35rem; padding: 0 1rem .85rem; }
 .filters button { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.4rem; padding: .4rem .6rem; border-radius: .55rem; color: var(--quiet); font-size: .875rem; font-weight: 600; }
 .filters button[aria-pressed="true"] { background: #dff2ee; color: #075f55; }

@@ -71,9 +71,11 @@ function Status({ value }: { value: string }) {
 
 export function Dashboard() {
   const dialog = useRef<HTMLDialogElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const [runs, setRuns] = useState<Run[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "pending">("all");
+  const [search, setSearch] = useState("");
   const [detail, setDetail] = useState<RunDetail | null>(null);
   const [listError, setListError] = useState("");
   const [detailError, setDetailError] = useState("");
@@ -118,8 +120,24 @@ export function Dashboard() {
   }, [activeId, revision]);
 
   const pending = runs.filter((run) => run.status === "needs_approval");
-  const visibleRuns = filter === "pending" ? pending : runs;
+  const searchTerm = search.trim().toLowerCase();
+  const matchingRuns = searchTerm ? runs.filter(({ ticket }) =>
+    ticket.subject.toLowerCase().includes(searchTerm)
+    || String(ticket.senderEmail ?? "").toLowerCase().includes(searchTerm),
+  ) : runs;
+  const matchingPending = searchTerm
+    ? matchingRuns.filter((run) => run.status === "needs_approval")
+    : pending;
+  const visibleRuns = filter === "pending" ? matchingPending : matchingRuns;
   const activeDetail = detail?.run.id === activeId ? detail : null;
+  let emptyMessage = "No runs yet. Submit a ticket to get started.";
+  if (listLoading) {
+    emptyMessage = "Loading runs…";
+  } else if (searchTerm) {
+    emptyMessage = "No tickets match your search.";
+  } else if (filter === "pending") {
+    emptyMessage = "No tickets are waiting for approval.";
+  }
 
   function chooseRun(id: string) {
     setDetailError("");
@@ -128,7 +146,7 @@ export function Dashboard() {
 
   function selectFilter(value: "all" | "pending") {
     setFilter(value);
-    const matching = value === "pending" ? pending : runs;
+    const matching = value === "pending" ? matchingPending : matchingRuns;
     if (matching.length && !matching.some((run) => run.id === activeId)) {
       chooseRun(matching[0].id);
     }
@@ -150,15 +168,31 @@ export function Dashboard() {
             <h2 id="runs-title">Ticket runs</h2>
             <button className="button quiet" onClick={() => setRevision((value) => value + 1)} disabled={listLoading}>Refresh</button>
           </div>
+          <div className="run-search">
+            <label htmlFor="run-search-input">Search by subject or email</label>
+            <div className="run-search-controls">
+              <input
+                id="run-search-input"
+                ref={searchInput}
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+              {search && (
+                <button type="button" className="button quiet" onClick={() => {
+                  setSearch("");
+                  searchInput.current?.focus();
+                }}>Clear</button>
+              )}
+            </div>
+          </div>
           <div className="filters" aria-label="Filter ticket runs">
             <button aria-pressed={filter === "all"} onClick={() => selectFilter("all")}>All runs <span>{runs.length}</span></button>
             <button aria-pressed={filter === "pending"} onClick={() => selectFilter("pending")}>Needs approval <span>{pending.length}</span></button>
           </div>
           {listError && <p className="error inset" role="alert">{listError}</p>}
-          {!visibleRuns.length && (
-            <p className="list-empty" role="status">
-              {listLoading ? "Loading runs…" : filter === "pending" ? "No tickets are waiting for approval." : "No runs yet. Submit a ticket to get started."}
-            </p>
+          {!listError && !visibleRuns.length && (
+            <p className="list-empty" role="status">{emptyMessage}</p>
           )}
           <ul className="run-items">
             {visibleRuns.map((run) => (
